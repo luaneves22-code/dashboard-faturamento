@@ -14,38 +14,50 @@ st.set_page_config(
 st.title("📊 Faturamento por Trimestre")
 
 # =====================================
-# CAMINHO DO ARQUIVO
+# CONFIGURAÇÃO DO GOOGLE DRIVE
 # =====================================
-caminho_arquivo = r"S:\DP_COMPARTILHADO\DP_FISCAL\DESENVOLVIMENTO\PY\PLANILHAS\FATURAMENTO TRIMESTRE\FATURAMENTO POR TRIMESTRE.xlsx"
+# ID do arquivo do Google Drive
+GOOGLE_DRIVE_FILE_ID = "1yCiRoY-N7i3SviqxRMQIDzlONG-MtWjOqk3a0BCGRso"
 
 # =====================================
-# CARREGAR DADOS
+# CARREGAR DADOS DO GOOGLE DRIVE
 # =====================================
-@st.cache_data
-def carregar_dados(caminho):
-    # CORREÇÃO: Forçar leitura APENAS da aba "MATRIZ"
+@st.cache_data(ttl=3600)  # Cache por 1 hora
+def carregar_dados_google_drive(file_id):
+    """Carrega dados direto do Google Drive"""
     nome_da_aba = "MATRIZ"
     
     try:
-        # Lê SOMENTE a aba MATRIZ
+        # URL para download direto do Google Drive
+        url = f"https://docs.google.com/spreadsheets/d/{file_id}/export?format=xlsx"
+        
+        # Lê o arquivo Excel direto da URL
         df = pd.read_excel(
-            caminho,
-            sheet_name=nome_da_aba,  # Lê APENAS esta aba
+            url,
+            sheet_name=nome_da_aba,
             header=1,
             engine='openpyxl'
         )
-        return df
-    except FileNotFoundError:
-        st.error(f"ERRO: O arquivo não foi encontrado em: {caminho}")
-        return pd.DataFrame()
+        return df, None
     except ValueError:
-        st.error(f"ERRO: A aba '{nome_da_aba}' não foi encontrada no arquivo Excel. Verifique o nome da aba e tente novamente.")
-        return pd.DataFrame()
+        erro = f"ERRO: A aba '{nome_da_aba}' não foi encontrada no arquivo Excel."
+        return pd.DataFrame(), erro
     except Exception as e:
-        st.error(f"Ocorreu um erro inesperado ao ler o arquivo: {e}")
-        return pd.DataFrame()
+        erro = f"Erro ao carregar dados do Google Drive: {str(e)}"
+        return pd.DataFrame(), erro
 
-df = carregar_dados(caminho_arquivo)
+# Carrega os dados
+with st.spinner("📥 Carregando dados do Google Drive..."):
+    df, erro = carregar_dados_google_drive(GOOGLE_DRIVE_FILE_ID)
+
+if erro:
+    st.error(erro)
+    st.info("💡 Verifique se o link do Google Drive está com permissão de visualização pública.")
+    st.stop()
+
+if df.empty:
+    st.warning("Nenhum dado foi carregado. O aplicativo não pode continuar.")
+    st.stop()
 
 if df.empty:
     st.warning("Nenhum dado foi carregado. O aplicativo não pode continuar.")
